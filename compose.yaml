@@ -1,0 +1,29 @@
+services:
+  video-mcp:
+    build: .
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs:
+      - /tmp:mode=1777,size=1g
+      - /var/cache/mcp-video-analyzer:uid=1000,gid=1000,size=1g
+  video-relay:
+    image: node:22-bookworm-slim
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    environment:
+      PUBLIC_BASE: ${PUBLIC_BASE:-http://127.0.0.1:18080}
+    volumes:
+      - ./video-relay.mjs:/srv/video-relay.mjs:ro
+    tmpfs:
+      - /data:uid=1000,gid=1000,size=1g
+    command: ["node", "/srv/video-relay.mjs"]
+  gateway:
+    image: caddy:2.10-alpine
+    depends_on: [video-mcp, video-relay]
+    environment:
+      MCP_API_KEY: ${MCP_API_KEY:?Set MCP_API_KEY in .env}
+    ports:
+      - "127.0.0.1:18080:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro

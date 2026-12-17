@@ -1,0 +1,22 @@
+:8080 {
+  handle /thermal-media/* {
+    reverse_proxy video-relay:8082
+  }
+  @authorized header Authorization "Bearer {$MCP_API_KEY}"
+  handle @authorized {
+    @relay path /thermal-upload/* /thermal-session-upload /relay-healthz
+    handle @relay {
+      reverse_proxy video-relay:8082 {
+        header_up -Authorization
+      }
+    }
+    handle {
+      reverse_proxy video-mcp:8080 {
+        header_up -Authorization
+      }
+    }
+  }
+  handle {
+    respond 401
+  }
+}
